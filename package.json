@@ -1,0 +1,10 @@
+{
+  "name": "club-election-ballot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vintage paper-ballot club election voting system with Postgres backend and admin-only results.",
+  "type": "commonjs",
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

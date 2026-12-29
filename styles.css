@@ -1539,17 +1539,150 @@ body {
   font-style: italic;
 }
 
+.tab-lock {
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.thank-you-card {
+  position: relative;
+  overflow: hidden;
+  max-width: 640px;
+  margin: 18px auto 0;
+  padding: 34px 28px;
+  text-align: center;
+  background: linear-gradient(175deg, #f8f2e4 0%, #ede3ce 100%);
+  border: 3px solid var(--rule);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.4) inset,
+    0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+.thank-you-card[hidden],
+.admin-login-card[hidden],
+.tally-sheet[hidden] {
+  display: none !important;
+}
+
+.thank-you-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.thank-seal-badge {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 6px 20px;
+  border: 3px double var(--stamp-crimson);
+  color: var(--stamp-crimson);
+  font-family: var(--font-stamp);
+  font-size: 1.45rem;
+  letter-spacing: 0.2em;
+  transform: rotate(-6deg);
+}
+
+.thank-title {
+  margin: 0 0 10px;
+  font-size: 1.45rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.thank-desc {
+  margin: 0 auto 22px;
+  max-width: 480px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.admin-login-card {
+  position: relative;
+  overflow: hidden;
+  max-width: 520px;
+  margin: 26px auto;
+  padding: 28px 30px;
+  background: linear-gradient(175deg, #f8f2e4 0%, #ede3ce 100%);
+  border: 3px solid var(--rule);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.4) inset,
+    0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+.admin-login-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.admin-login-title {
+  margin: 0;
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.admin-login-note {
+  margin: 8px 0 18px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.admin-login-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
 .tally-footer {
   position: relative;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1.5px dashed rgba(30, 25, 21, 0.35);
 }
+
+.tally-footer-left,
+.tally-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.danger-outline-btn {
+  padding: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 2px solid var(--stamp-crimson);
+  background: transparent;
+  color: var(--stamp-crimson);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.danger-outline-btn:hover:not(:disabled) {
+  background: var(--stamp-crimson);
+  color: #fff8ee;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==================== PRINT STYLES ==================== */
 
 .print-btn,
 .back-btn {
@@ -1663,7 +1796,8 @@ body {
 @media (max-width: 920px) {
   .ballot-desk,
   .tally-grid,
-  .voter-form {
+  .voter-form,
+  .admin-login-form {
     grid-template-columns: 1fr;
   }
 

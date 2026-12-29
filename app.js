@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "club_election_ballot_v1";
+  const ADMIN_TOKEN_KEY = "club_election_admin_token";
+  const SOUND_KEY = "club_election_sound_on";
 
   const BALLOT_CONFIG = [
     {
@@ -10,8 +11,6 @@
       tallyBodyId: "tallyBody1",
       chipId: "chipCategory1",
       paperId: "ballotPaper1",
-      stubSerialId: "stubSerial1",
-      roman: "I",
       roleLabel: "President & Secretary",
       candidates: [
         { id: "seheer", name: "Seheer" },
@@ -26,8 +25,6 @@
       tallyBodyId: "tallyBody2",
       chipId: "chipCategory2",
       paperId: "ballotPaper2",
-      stubSerialId: "stubSerial2",
-      roman: "II",
       roleLabel: "Vice President & Joint Secretary",
       candidates: [
         { id: "pranav", name: "Pranav" },
@@ -38,73 +35,47 @@
     },
   ];
 
-  function createEmptyState() {
-    const votes = {};
-    BALLOT_CONFIG.forEach((cat) => {
-      votes[cat.id] = {};
-      cat.candidates.forEach((cand) => {
-        votes[cat.id][cand.id] = 0;
-      });
-    });
-    return {
-      totalBallots: 0,
-      votes,
-      voters: [],
-      soundEnabled: true,
-    };
+  let soundEnabled = true;
+  try {
+    const savedSound = localStorage.getItem(SOUND_KEY);
+    if (savedSound === "false") soundEnabled = false;
+  } catch {
+    // Ignore storage errors
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createEmptyState();
-      const parsed = JSON.parse(raw);
-      const base = createEmptyState();
-      if (typeof parsed.totalBallots === "number" && parsed.totalBallots >= 0) {
-        base.totalBallots = Math.floor(parsed.totalBallots);
-      }
-      if (typeof parsed.soundEnabled === "boolean") {
-        base.soundEnabled = parsed.soundEnabled;
-      }
-      if (Array.isArray(parsed.voters)) {
-        base.voters = parsed.voters
-          .filter((v) => v && typeof v.name === "string" && typeof v.phoneNorm === "string")
-          .map((v, i) => ({
-            serial: typeof v.serial === "number" ? v.serial : i + 1,
-            name: v.name,
-            phone: typeof v.phone === "string" ? v.phone : v.phoneNorm,
-            phoneNorm: v.phoneNorm,
-            timestamp: typeof v.timestamp === "string" ? v.timestamp : "",
-          }));
-      }
-      BALLOT_CONFIG.forEach((cat) => {
-        cat.candidates.forEach((cand) => {
-          const val = parsed?.votes?.[cat.id]?.[cand.id];
-          if (typeof val === "number" && val >= 0) {
-            base.votes[cat.id][cand.id] = Math.floor(val);
-          }
-        });
-      });
-      return base;
-    } catch {
-      return createEmptyState();
-    }
+  let adminToken = "";
+  try {
+    adminToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+  } catch {
+    adminToken = "";
   }
 
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors in restricted browsing modes
-    }
-  }
+  let adminData = {
+    totalBallots: 0,
+    votes: { cat1: {}, cat2: {} },
+    voters: [],
+  };
 
-  let state = loadState();
   let currentVoter = null; // { name, phone, phoneNorm }
   let currentSelection = { cat1: null, cat2: null };
   let isDropping = false;
+  let isVerifying = false;
+  let voteCompleted = false;
   let toastTimer = null;
   let audioCtx = null;
+
+  function setAdminToken(token) {
+    adminToken = token || "";
+    try {
+      if (adminToken) {
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+      } else {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   function normalizePhone(raw) {
     const digits = String(raw || "").replace(/\D/g, "");
@@ -136,20 +107,49 @@
     }
   }
 
-  function findVoterByPhone(phoneNorm) {
-    return state.voters.find((v) => v.phoneNorm === phoneNorm) || null;
+  async function apiRequest(url, options = {}) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+    if (adminToken && options.auth) {
+      headers.Authorization = `Bearer ${adminToken}`;
+    }
+
+    let response;
+    try {
+      response = await fetch(url, {
+        method: options.method || "GET",
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        cache: "no-store",
+      });
+    } catch {
+      const err = new Error("Cannot reach election server. Please check your internet connection.");
+      err.status = 0;
+      throw err;
+    }
+
+    let payload = {};
+    try {
+      payload = await response.json();
+    } catch {
+      payload = {};
+    }
+
+    if (!response.ok) {
+      const err = new Error(payload.error || `Request failed (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
+    return payload;
   }
 
-  // Classic Indian ballot rubber-stamp seal SVG (crossed-arrow pinwheel inside notched circular seal)
+  // Classic four-way circular ballot rubber-stamp seal
   function createSealSvg() {
     return `
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="3.6" stroke-dasharray="10 3 16 2.5 8 2.5" />
         <circle cx="50" cy="50" r="37" fill="none" stroke="currentColor" stroke-width="1.8" />
         <circle cx="50" cy="50" r="24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3" />
-        <!-- Classic four-way circular ballot rubber-stamp seal -->
         <g fill="currentColor" transform="translate(50 50)">
-          <!-- Four arrowed arms aligned at 0, 90, 180, 270 deg -->
           <g transform="rotate(0)">
             <rect x="-2.1" y="-17.5" width="4.2" height="17.5" />
             <polygon points="0,-24 -6.8,-14 6.8,-14" />
@@ -168,16 +168,15 @@
           </g>
           <circle cx="0" cy="0" r="5" />
         </g>
-        <!-- Tiny stamped labels around ring -->
         <text x="50" y="22" text-anchor="middle" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" letter-spacing="1.6" fill="currentColor">VOTED</text>
         <text x="50" y="83" text-anchor="middle" font-family="Courier New, monospace" font-size="6.6" font-weight="bold" letter-spacing="1.4" fill="currentColor">SEAL</text>
       </svg>
     `;
   }
 
-  // Synthesize a tactile rubber-stamp "thud" sound offline via Web Audio API
+  // Synthesize tactile rubber-stamp sounds offline via Web Audio API
   function ensureAudio() {
-    if (!state.soundEnabled) return null;
+    if (!soundEnabled) return null;
     try {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -197,7 +196,6 @@
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // Low woody table thud
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "triangle";
@@ -210,7 +208,6 @@
     osc.start(now);
     osc.stop(now + 0.12);
 
-    // Subtle crisp paper slap noise burst
     const bufferSize = Math.floor(ctx.sampleRate * 0.045);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -258,8 +255,6 @@
     const ctx = ensureAudio();
     if (!ctx) return;
     const now = ctx.currentTime;
-
-    // Two soft paper-slide swooshes
     [0, 0.1].forEach((offset) => {
       const len = Math.floor(ctx.sampleRate * 0.18);
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -337,26 +332,37 @@
     document.getElementById("voterPhoneInput").classList.remove("input-error");
   }
 
-  function handleVoterVerify(e) {
+  function showAdminAlert(message) {
+    const box = document.getElementById("adminAlert");
+    document.getElementById("adminAlertMsg").textContent = message;
+    box.hidden = false;
+  }
+
+  function hideAdminAlert() {
+    document.getElementById("adminAlert").hidden = true;
+  }
+
+  async function handleVoterVerify(e) {
     e.preventDefault();
-    if (isDropping) return;
+    if (isDropping || isVerifying) return;
 
     hideGateAlert();
 
     const nameInput = document.getElementById("voterNameInput");
     const phoneInput = document.getElementById("voterPhoneInput");
+    const verifyBtn = document.getElementById("verifyVoterBtn");
     const name = nameInput.value.trim().replace(/\s+/g, " ");
     const phoneNorm = normalizePhone(phoneInput.value);
 
     if (name.length < 2) {
       nameInput.classList.add("input-error");
-      showGateAlert("REQUIRED", "Please enter the voter's full name.");
+      showGateAlert("REQUIRED", "Please enter your full name.");
       playRejectSound();
       nameInput.focus();
       return;
     }
 
-    if (phoneNorm.length < 10) {
+    if (phoneNorm.length < 10 || phoneNorm.length > 15) {
       phoneInput.classList.add("input-error");
       showGateAlert("INVALID", "Please enter a valid phone number (at least 10 digits).");
       playRejectSound();
@@ -364,39 +370,56 @@
       return;
     }
 
-    const existing = findVoterByPhone(phoneNorm);
-    if (existing) {
-      phoneInput.classList.add("input-error");
-      const when = existing.timestamp ? ` at ${formatTime(existing.timestamp)}` : "";
-      showGateAlert(
-        "ALREADY VOTED",
-        `Phone ${formatDisplayPhone(phoneNorm)} already cast a vote (as "${existing.name}"${when}). Multiple votes are not allowed.`
-      );
+    isVerifying = true;
+    verifyBtn.disabled = true;
+    verifyBtn.textContent = "Checking...";
+
+    try {
+      const data = await apiRequest("/api/check-phone", {
+        method: "POST",
+        body: { phone: phoneNorm },
+      });
+
+      if (data.alreadyVoted) {
+        phoneInput.classList.add("input-error");
+        showGateAlert(
+          "ALREADY VOTED",
+          `Phone ${formatDisplayPhone(phoneNorm)} has already cast a vote. Multiple votes are not allowed.`
+        );
+        playRejectSound();
+        phoneInput.select();
+        return;
+      }
+
+      voteCompleted = false;
+      currentVoter = {
+        name,
+        phone: formatDisplayPhone(phoneNorm),
+        phoneNorm,
+      };
+      clearCurrentBallots();
+      playStampSound();
+
+      const desk = document.getElementById("ballotDesk");
+      desk.classList.remove("fresh-in");
+      void desk.offsetWidth;
+      desk.classList.add("fresh-in");
+
+      updateBoothUI();
+    } catch (err) {
+      showGateAlert("ERROR", err.message || "Could not verify phone number right now.");
       playRejectSound();
-      phoneInput.select();
-      return;
+    } finally {
+      isVerifying = false;
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = "Verify & Issue Ballots";
     }
-
-    // Verified! Issue fresh blank ballots
-    currentVoter = {
-      name,
-      phone: formatDisplayPhone(phoneNorm),
-      phoneNorm,
-    };
-    clearCurrentBallots();
-    playStampSound();
-
-    const desk = document.getElementById("ballotDesk");
-    desk.classList.remove("fresh-in");
-    void desk.offsetWidth;
-    desk.classList.add("fresh-in");
-
-    updateBoothUI();
   }
 
   function resetCurrentVoter(focusName = true) {
     if (isDropping) return;
     currentVoter = null;
+    voteCompleted = false;
     clearCurrentBallots();
     hideGateAlert();
     updateBoothUI();
@@ -411,7 +434,6 @@
     const catConfig = BALLOT_CONFIG.find((c) => c.id === catId);
     const container = document.getElementById(catConfig.rowsContainerId);
 
-    // Clear previous seal in this ballot paper (strictly 1 vote per category)
     container.querySelectorAll(".candidate-row").forEach((r) => {
       r.classList.remove("selected");
       r.setAttribute("aria-checked", "false");
@@ -423,8 +445,6 @@
     rowEl.setAttribute("aria-checked", "true");
 
     const markCell = rowEl.querySelector(".cell-mark");
-
-    // Natural slight random offset & tilt so every stamp feels hand-pressed
     const rot = (Math.random() * 24 - 12).toFixed(1);
     const ox = (Math.random() * 8 - 4).toFixed(1);
     const oy = (Math.random() * 6 - 3).toFixed(1);
@@ -442,7 +462,6 @@
     seal.innerHTML = createSealSvg();
     markCell.appendChild(seal);
 
-    // Paper thud micro-shake
     const paperEl = document.getElementById(catConfig.paperId);
     paperEl.classList.remove("stamp-thud");
     void paperEl.offsetWidth;
@@ -464,24 +483,19 @@
   }
 
   function updateBoothUI() {
-    const nextSerial = formatSerial(state.totalBallots + 1);
-    document.getElementById("currentVoterNo").textContent = nextSerial;
-    document.getElementById("stubSerial1").textContent = nextSerial;
-    document.getElementById("stubSerial2").textContent = nextSerial;
-    document.getElementById("navTotalBallots").textContent = String(state.totalBallots);
-
     const isVerified = Boolean(currentVoter);
     const has1 = Boolean(currentSelection.cat1);
     const has2 = Boolean(currentSelection.cat2);
     const bothReady = isVerified && has1 && has2;
 
-    // Toggle verification gate vs ballots
     const gate = document.getElementById("voterGate");
+    const thankCard = document.getElementById("thankYouCard");
     const strip = document.getElementById("verifiedStrip");
     const desk = document.getElementById("ballotDesk");
     const dropZone = document.getElementById("dropZone");
 
-    gate.hidden = isVerified;
+    gate.hidden = isVerified || voteCompleted;
+    thankCard.hidden = !voteCompleted;
     strip.hidden = !isVerified;
     desk.classList.toggle("ballot-locked", !isVerified);
     desk.setAttribute("aria-hidden", String(!isVerified));
@@ -492,14 +506,16 @@
       document.getElementById("verifiedVoterPhone").textContent = currentVoter.phone;
     }
 
-    document.getElementById("chipVerified").classList.toggle("verified-ok", isVerified);
-    document.getElementById("chipCategory1").classList.toggle("stamped", has1);
-    document.getElementById("chipCategory2").classList.toggle("stamped", has2);
+    document.getElementById("chipVerified").classList.toggle("verified-ok", isVerified || voteCompleted);
+    document.getElementById("chipCategory1").classList.toggle("stamped", has1 || voteCompleted);
+    document.getElementById("chipCategory2").classList.toggle("stamped", has2 || voteCompleted);
 
     const statusInstruction = document.getElementById("statusInstruction");
-    if (!isVerified) {
+    if (voteCompleted) {
+      statusInstruction.innerHTML = "Your <strong>2 votes</strong> have been securely recorded.";
+    } else if (!isVerified) {
       statusInstruction.innerHTML =
-        "Verify voter <strong>name &amp; phone number</strong> first to issue ballot papers.";
+        "Verify your <strong>name &amp; phone number</strong> first to receive your ballot papers.";
     } else {
       statusInstruction.innerHTML =
         "Stamp <strong>1 seal</strong> on each ballot paper below (2 votes total).";
@@ -512,8 +528,11 @@
     castBtn.disabled = !bothReady || isDropping;
     clearBtn.disabled = (!has1 && !has2) || isDropping;
 
-    if (bothReady) {
-      hint.textContent = "Both votes stamped! Click Drop Ballot in Box to cast your vote.";
+    if (isDropping) {
+      hint.textContent = "Recording your ballot securely...";
+      hint.classList.add("ready");
+    } else if (bothReady) {
+      hint.textContent = "Both votes stamped! Click Drop Ballot in Box to submit.";
       hint.classList.add("ready");
     } else if (has1 && !has2) {
       hint.textContent = "1 of 2 votes stamped — now stamp Ballot II (Vice President & Joint Secretary).";
@@ -527,17 +546,9 @@
     }
   }
 
-  function castCurrentBallot() {
+  async function castCurrentBallot() {
     if (isDropping) return;
     if (!currentVoter || !currentSelection.cat1 || !currentSelection.cat2) return;
-
-    // Defense-in-depth duplicate check before recording vote
-    if (findVoterByPhone(currentVoter.phoneNorm)) {
-      resetCurrentVoter(false);
-      showGateAlert("ALREADY VOTED", "This phone number has already cast a vote.");
-      playRejectSound();
-      return;
-    }
 
     isDropping = true;
     updateBoothUI();
@@ -545,60 +556,69 @@
     const p1 = document.getElementById("ballotPaper1");
     const p2 = document.getElementById("ballotPaper2");
     const desk = document.getElementById("ballotDesk");
+    const submittedVoterName = currentVoter.name;
 
-    // Step 1: Stamp "CAST" counter-seal across both papers
-    p1.classList.add("show-cast");
-    p2.classList.add("show-cast");
-    playStampSound();
-
-    // Commit vote counts separately from voter register (secret ballot)
-    state.votes.cat1[currentSelection.cat1] += 1;
-    state.votes.cat2[currentSelection.cat2] += 1;
-    state.totalBallots += 1;
-    const castSerialNum = state.totalBallots;
-    const castNumber = formatSerial(castSerialNum);
-    const castVoterName = currentVoter.name;
-
-    state.voters.push({
-      serial: castSerialNum,
-      name: currentVoter.name,
-      phone: currentVoter.phone,
-      phoneNorm: currentVoter.phoneNorm,
-      timestamp: new Date().toISOString(),
-    });
-
-    saveState();
-    renderTallySheet();
-
-    // Step 2: Slide both papers down into the ballot box slot
-    setTimeout(() => {
-      desk.classList.add("dropping");
-      playBallotDropSound();
-    }, 340);
-
-    // Step 3: Return to voter verification register for next person
-    setTimeout(() => {
-      p1.classList.remove("show-cast");
-      p2.classList.remove("show-cast");
-      desk.classList.remove("dropping");
-
-      currentSelection = { cat1: null, cat2: null };
-      currentVoter = null;
-      document.querySelectorAll(".candidate-row").forEach((r) => {
-        r.classList.remove("selected");
-        r.setAttribute("aria-checked", "false");
-        r.querySelectorAll(".seal-mark, .ink-puff").forEach((el) => el.remove());
+    try {
+      await apiRequest("/api/vote", {
+        method: "POST",
+        body: {
+          name: currentVoter.name,
+          phone: currentVoter.phoneNorm,
+          cat1: currentSelection.cat1,
+          cat2: currentSelection.cat2,
+        },
       });
 
-      document.getElementById("voterNameInput").value = "";
-      document.getElementById("voterPhoneInput").value = "";
-      hideGateAlert();
+      // Server confirmed & saved atomically! Play stamp + ballot drop animation
+      p1.classList.add("show-cast");
+      p2.classList.add("show-cast");
+      playStampSound();
 
+      setTimeout(() => {
+        desk.classList.add("dropping");
+        playBallotDropSound();
+      }, 340);
+
+      setTimeout(() => {
+        p1.classList.remove("show-cast");
+        p2.classList.remove("show-cast");
+        desk.classList.remove("dropping");
+
+        currentSelection = { cat1: null, cat2: null };
+        currentVoter = null;
+        voteCompleted = true;
+        document.querySelectorAll(".candidate-row").forEach((r) => {
+          r.classList.remove("selected");
+          r.setAttribute("aria-checked", "false");
+          r.querySelectorAll(".seal-mark, .ink-puff").forEach((el) => el.remove());
+        });
+
+        document.getElementById("voterNameInput").value = "";
+        document.getElementById("voterPhoneInput").value = "";
+        document.getElementById("thankVoterName").textContent = submittedVoterName;
+        hideGateAlert();
+
+        isDropping = false;
+        updateBoothUI();
+        showToast("Vote cast successfully!");
+      }, 980);
+    } catch (err) {
       isDropping = false;
+      playRejectSound();
+
+      if (err.status === 409) {
+        currentVoter = null;
+        voteCompleted = false;
+        clearCurrentBallots();
+        showGateAlert(
+          "ALREADY VOTED",
+          err.message || "This phone number has already cast a vote. Multiple votes are not allowed."
+        );
+      } else {
+        showToast(err.message || "Could not submit ballot. Please try again.");
+      }
       updateBoothUI();
-      document.getElementById("voterNameInput").focus();
-      showToast(`Ballot #${castNumber} cast by ${castVoterName}. Ready for next voter.`);
-    }, 980);
+    }
   }
 
   function renderVoterRegister(filterQuery = "") {
@@ -606,13 +626,14 @@
     const emptyEl = document.getElementById("voterListEmpty");
     const countBadge = document.getElementById("voterListCount");
 
-    countBadge.textContent = String(state.voters.length);
+    const voters = adminData.voters || [];
+    countBadge.textContent = String(voters.length);
     body.innerHTML = "";
 
     const q = filterQuery.trim().toLowerCase();
     const qDigits = normalizePhone(filterQuery);
 
-    const filtered = state.voters.filter((v) => {
+    const filtered = voters.filter((v) => {
       if (!q) return true;
       if (v.name.toLowerCase().includes(q)) return true;
       if (v.phone.toLowerCase().includes(q)) return true;
@@ -623,7 +644,7 @@
     if (filtered.length === 0) {
       emptyEl.hidden = false;
       emptyEl.textContent =
-        state.voters.length === 0
+        voters.length === 0
           ? "No voters have cast a ballot yet."
           : "No voters match your search.";
       return;
@@ -658,15 +679,14 @@
   }
 
   function renderTallySheet() {
-    document.getElementById("totalBallotsCast").textContent = String(state.totalBallots);
-    document.getElementById("navTotalBallots").textContent = String(state.totalBallots);
+    document.getElementById("totalBallotsCast").textContent = String(adminData.totalBallots || 0);
 
     BALLOT_CONFIG.forEach((cat) => {
       const tbody = document.getElementById(cat.tallyBodyId);
       tbody.innerHTML = "";
 
       cat.candidates.forEach((cand, idx) => {
-        const count = state.votes[cat.id][cand.id] || 0;
+        const count = adminData.votes?.[cat.id]?.[cand.id] || 0;
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="td-no">${idx + 1}</td>
@@ -681,6 +701,90 @@
     renderVoterRegister(searchInput ? searchInput.value : "");
   }
 
+  function updateAdminUI() {
+    const loggedIn = Boolean(adminToken);
+    document.getElementById("adminLoginCard").hidden = loggedIn;
+    document.getElementById("tallySheet").hidden = !loggedIn;
+  }
+
+  async function loadAdminResults(showSpinnerToast = false) {
+    if (!adminToken) {
+      updateAdminUI();
+      return;
+    }
+
+    const refreshBtn = document.getElementById("refreshResultsBtn");
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = "Loading...";
+
+    try {
+      const data = await apiRequest("/api/admin/results", {
+        method: "GET",
+        auth: true,
+      });
+      adminData = data;
+      updateAdminUI();
+      renderTallySheet();
+      if (showSpinnerToast) showToast("Live totals refreshed from database.");
+    } catch (err) {
+      if (err.status === 401) {
+        setAdminToken("");
+        updateAdminUI();
+        showAdminAlert("Your admin session expired. Please sign in again.");
+      } else {
+        showToast(err.message || "Failed to load results.");
+      }
+    } finally {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Refresh Live";
+    }
+  }
+
+  async function handleAdminLogin(e) {
+    e.preventDefault();
+    hideAdminAlert();
+
+    const pwInput = document.getElementById("adminPasswordInput");
+    const loginBtn = document.getElementById("adminLoginBtn");
+    const password = pwInput.value;
+
+    if (!password) {
+      showAdminAlert("Please enter the admin password.");
+      pwInput.focus();
+      return;
+    }
+
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Signing in...";
+
+    try {
+      const res = await apiRequest("/api/admin/login", {
+        method: "POST",
+        body: { password },
+      });
+      setAdminToken(res.token);
+      pwInput.value = "";
+      updateAdminUI();
+      await loadAdminResults(false);
+    } catch (err) {
+      showAdminAlert(err.message || "Incorrect admin password.");
+      playRejectSound();
+      pwInput.select();
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Unlock Results";
+    }
+  }
+
+  function handleAdminLogout() {
+    setAdminToken("");
+    adminData = { totalBallots: 0, votes: { cat1: {}, cat2: {} }, voters: [] };
+    document.getElementById("voterSearchInput").value = "";
+    hideAdminAlert();
+    updateAdminUI();
+    showToast("Admin results locked.");
+  }
+
   function showToast(message) {
     const banner = document.getElementById("toastBanner");
     document.getElementById("toastText").textContent = message;
@@ -688,7 +792,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       banner.classList.remove("visible");
-    }, 2900);
+    }, 3100);
   }
 
   function switchView(viewName) {
@@ -699,7 +803,12 @@
     document.getElementById("tabResultsBtn").classList.toggle("active", !isVote);
 
     if (!isVote) {
-      renderTallySheet();
+      updateAdminUI();
+      if (adminToken) {
+        loadAdminResults(false);
+      } else {
+        setTimeout(() => document.getElementById("adminPasswordInput").focus(), 50);
+      }
     }
   }
 
@@ -707,9 +816,9 @@
     const btn = document.getElementById("soundToggleBtn");
     const label = document.getElementById("soundLabel");
     const icon = document.getElementById("soundIcon");
-    btn.setAttribute("aria-pressed", String(state.soundEnabled));
-    label.textContent = state.soundEnabled ? "Sound On" : "Muted";
-    icon.innerHTML = state.soundEnabled
+    btn.setAttribute("aria-pressed", String(soundEnabled));
+    label.textContent = soundEnabled ? "Sound On" : "Muted";
+    icon.innerHTML = soundEnabled
       ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -723,7 +832,8 @@
   }
 
   function openResetModal() {
-    document.getElementById("resetBallotCount").textContent = String(state.totalBallots);
+    if (!adminToken) return;
+    document.getElementById("resetBallotCount").textContent = String(adminData.totalBallots || 0);
     const modal = document.getElementById("resetModal");
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
@@ -735,21 +845,35 @@
     modal.setAttribute("aria-hidden", "true");
   }
 
-  function confirmReset() {
-    const keepSound = state.soundEnabled;
-    state = createEmptyState();
-    state.soundEnabled = keepSound;
-    currentVoter = null;
-    saveState();
-    document.getElementById("voterNameInput").value = "";
-    document.getElementById("voterPhoneInput").value = "";
-    document.getElementById("voterSearchInput").value = "";
-    hideGateAlert();
-    clearCurrentBallots();
-    renderTallySheet();
-    closeResetModal();
-    document.getElementById("voterNameInput").focus();
-    showToast("All votes and voter register erased. Restarted from #0001.");
+  async function confirmReset() {
+    if (!adminToken) return;
+    const btn = document.getElementById("confirmResetBtn");
+    btn.disabled = true;
+    btn.textContent = "Resetting...";
+
+    try {
+      await apiRequest("/api/admin/reset", {
+        method: "POST",
+        auth: true,
+      });
+      adminData = { totalBallots: 0, votes: { cat1: {}, cat2: {} }, voters: [] };
+      document.getElementById("voterSearchInput").value = "";
+      renderTallySheet();
+      closeResetModal();
+      showToast("All votes and voter register erased from database.");
+    } catch (err) {
+      closeResetModal();
+      if (err.status === 401) {
+        setAdminToken("");
+        updateAdminUI();
+        showAdminAlert("Admin session expired. Please sign in again.");
+      } else {
+        showToast(err.message || "Failed to reset election.");
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Yes, Erase All Votes";
+    }
   }
 
   function bindEvents() {
@@ -757,9 +881,15 @@
     document.getElementById("tabResultsBtn").addEventListener("click", () => switchView("results"));
     document.getElementById("backToVoteBtn").addEventListener("click", () => switchView("vote"));
     document.getElementById("printTallyBtn").addEventListener("click", () => window.print());
+    document.getElementById("refreshResultsBtn").addEventListener("click", () => loadAdminResults(true));
+    document.getElementById("adminLogoutBtn").addEventListener("click", handleAdminLogout);
+
+    document.getElementById("adminLoginForm").addEventListener("submit", handleAdminLogin);
+    document.getElementById("adminPasswordInput").addEventListener("input", hideAdminAlert);
 
     document.getElementById("voterForm").addEventListener("submit", handleVoterVerify);
     document.getElementById("changeVoterBtn").addEventListener("click", () => resetCurrentVoter(true));
+    document.getElementById("nextVoterBtn").addEventListener("click", () => resetCurrentVoter(true));
     document.getElementById("voterNameInput").addEventListener("input", hideGateAlert);
     document.getElementById("voterPhoneInput").addEventListener("input", hideGateAlert);
     document.getElementById("voterSearchInput").addEventListener("input", (e) => {
@@ -770,8 +900,12 @@
     document.getElementById("castBallotBtn").addEventListener("click", castCurrentBallot);
 
     document.getElementById("soundToggleBtn").addEventListener("click", () => {
-      state.soundEnabled = !state.soundEnabled;
-      saveState();
+      soundEnabled = !soundEnabled;
+      try {
+        localStorage.setItem(SOUND_KEY, String(soundEnabled));
+      } catch {
+        // Ignore storage errors
+      }
       updateSoundButton();
     });
 
@@ -790,8 +924,8 @@
 
   // Initialize
   renderBallotRows();
-  renderTallySheet();
   updateSoundButton();
   updateBoothUI();
+  updateAdminUI();
   bindEvents();
 })();
