@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Club Election — Official Ballot Paper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Hidden SVG filters for authentic rubber-stamp ink bleed & paper grain -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="ink-rough" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="3" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="paper-grain" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="grain" />
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncA type="table" tableValues="0 0.045" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Subtle wooden desk atmosphere layer -->
+  <div class="desk-surface" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Presiding Officer Utility Bar -->
+    <header class="top-bar no-print">
+      <div class="brand-stamp">
+        <span class="brand-seal-dot" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">Club General Election</h1>
+          <p class="brand-sub">Official Paper Ballot Booth</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Election views">
+        <button type="button" class="tab-btn active" id="tabVoteBtn" data-view="vote">
+          <span class="tab-label">Ballot Booth</span>
+        </button>
+        <button type="button" class="tab-btn" id="tabResultsBtn" data-view="results">
+          <span class="tab-label">Total Votes</span>
+          <span class="tab-count" id="navTotalBallots">0</span>
+        </button>
+      </nav>
+
+      <div class="utility-actions">
+        <button type="button" class="util-btn" id="soundToggleBtn" title="Toggle stamp sound" aria-pressed="true">
+          <span id="soundIcon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </span>
+          <span class="util-label" id="soundLabel">Sound On</span>
+        </button>
+        <button type="button" class="util-btn util-danger" id="openResetBtn" title="Reset all votes">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: BALLOT BOOTH -->
+    <main id="voteView" class="view-section active" aria-label="Voting Booth">
+      <!-- Compact instruction strip -->
+      <section class="booth-status no-print" aria-live="polite">
+        <div class="status-left">
+          <span class="counterfoil-badge">Voter #<strong id="currentVoterNo">0001</strong></span>
+          <span class="instruction-text">Stamp <strong>1 seal</strong> on each ballot paper below (2 votes total).</span>
+        </div>
+        <div class="vote-progress">
+          <div class="progress-chip" id="chipCategory1">
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>Pres. &amp; Sec.</span>
+          </div>
+          <div class="progress-chip" id="chipCategory2">
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>V.P. &amp; Jt. Sec.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Two side-by-side vintage ballot papers -->
+      <div class="ballot-desk" id="ballotDesk">
+        <!-- Ballot Paper 1: Cream newsprint -->
+        <article class="ballot-paper ballot-cream" id="ballotPaper1" aria-labelledby="ballot1Title">
+          <div class="paper-noise" aria-hidden="true"></div>
+          <div class="paper-fold-line" aria-hidden="true"></div>
+
+          <!-- Counterfoil stub at top -->
+          <div class="counterfoil">
+            <div class="counterfoil-left">
+              <span class="stub-label">COUNTERFOIL</span>
+              <span class="stub-serial">SL. <span id="stubSerial1">0001</span> / I</span>
+            </div>
+            <div class="counterfoil-right">
+              <span class="stub-label">CLUB ELECTION</span>
+              <span class="stub-cat">BALLOT PAPER — I</span>
+            </div>
+          </div>
+          <div class="perforation-line" aria-hidden="true"></div>
+
+          <div class="ballot-inner">
+            <div class="ballot-header">
+              <p class="ballot-kicker">Form No. 1 &bull; Single Vote</p>
+              <h2 class="ballot-title" id="ballot1Title">President &amp; Secretary</h2>
+              <p class="ballot-note">Click the box next to one candidate to press the seal</p>
+            </div>
+
+            <div class="ballot-frame">
+              <div class="ballot-col-head">
+                <span class="col-sl">No.</span>
+                <span class="col-name">Name of Candidate</span>
+                <span class="col-mark">Seal Mark</span>
+              </div>
+              <div class="ballot-rows" id="ballotRows1" role="radiogroup" aria-label="President and Secretary candidates"></div>
+            </div>
+
+            <footer class="ballot-footer">
+              <span class="ballot-warn">PUT ONE SEAL ONLY</span>
+              <div class="officer-sign">
+                <svg class="sign-squiggle" viewBox="0 0 110 26" aria-hidden="true">
+                  <path d="M4 20 C 12 6, 18 22, 26 12 C 32 5, 36 22, 46 14 C 54 8, 60 19, 72 15 C 82 12, 92 14, 106 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <span class="sign-label">Presiding Officer</span>
+              </div>
+            </footer>
+          </div>
+
+          <!-- Cast stamp overlay (appears briefly on submit) -->
+          <div class="cast-stamp-overlay" aria-hidden="true">
+            <span class="cast-rect-stamp">CAST</span>
+          </div>
+        </article>
+
+        <!-- Ballot Paper 2: Vintage pale rose/pink newsprint -->
+        <article class="ballot-paper ballot-pink" id="ballotPaper2" aria-labelledby="ballot2Title">
+          <div class="paper-noise" aria-hidden="true"></div>
+          <div class="paper-fold-line" aria-hidden="true"></div>
+
+          <!-- Counterfoil stub at top -->
+          <div class="counterfoil">
+            <div class="counterfoil-left">
+              <span class="stub-label">COUNTERFOIL</span>
+              <span class="stub-serial">SL. <span id="stubSerial2">0001</span> / II</span>
+            </div>
+            <div class="counterfoil-right">
+              <span class="stub-label">CLUB ELECTION</span>
+              <span class="stub-cat">BALLOT PAPER — II</span>
+            </div>
+          </div>
+          <div class="perforation-line" aria-hidden="true"></div>
+
+          <div class="ballot-inner">
+            <div class="ballot-header">
+              <p class="ballot-kicker">Form No. 2 &bull; Single Vote</p>
+              <h2 class="ballot-title" id="ballot2Title">Vice President &amp; Joint Secretary</h2>
+              <p class="ballot-note">Click the box next to one candidate to press the seal</p>
+            </div>
+
+            <div class="ballot-frame">
+              <div class="ballot-col-head">
+                <span class="col-sl">No.</span>
+                <span class="col-name">Name of Candidate</span>
+                <span class="col-mark">Seal Mark</span>
+              </div>
+              <div class="ballot-rows" id="ballotRows2" role="radiogroup" aria-label="Vice President and Joint Secretary candidates"></div>
+            </div>
+
+            <footer class="ballot-footer">
+              <span class="ballot-warn">PUT ONE SEAL ONLY</span>
+              <div class="officer-sign">
+                <svg class="sign-squiggle" viewBox="0 0 110 26" aria-hidden="true">
+                  <path d="M5 17 C 14 23, 22 4, 31 16 C 39 24, 48 6, 58 15 C 67 21, 78 9, 88 13 C 95 16, 101 10, 106 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <span class="sign-label">Presiding Officer</span>
+              </div>
+            </footer>
+          </div>
+
+          <div class="cast-stamp-overlay" aria-hidden="true">
+            <span class="cast-rect-stamp">CAST</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Ballot Box Drop Action Bar -->
+      <section class="drop-zone no-print" aria-label="Submit ballot">
+        <div class="ballot-slot-frame" aria-hidden="true">
+          <div class="ballot-slot-slit"></div>
+        </div>
+        <div class="drop-controls">
+          <p class="drop-hint" id="dropHint">Select one candidate in both ballot papers to cast your votes.</p>
+          <div class="drop-buttons">
+            <button type="button" class="clear-btn" id="clearCurrentBtn" disabled>
+              Clear Stamps
+            </button>
+            <button type="button" class="cast-btn" id="castBallotBtn" disabled>
+              <span class="cast-btn-seal" aria-hidden="true"></span>
+              <span>Drop Ballot in Box</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtle confirmation banner after a voter casts their ballot -->
+      <div class="toast-banner" id="toastBanner" role="status" aria-live="assertive">
+        <span class="toast-stamp" aria-hidden="true">✓</span>
+        <span id="toastText">Ballot recorded! Ready for next voter.</span>
+      </div>
+    </main>
+
+    <!-- VIEW 2: TOTAL VOTES (COUNTING SHEET) -->
+    <section id="resultsView" class="view-section" aria-label="Total Votes Tally">
+      <div class="tally-sheet">
+        <div class="paper-noise" aria-hidden="true"></div>
+
+        <header class="tally-header">
+          <div>
+            <p class="tally-kicker">Official Counting Register</p>
+            <h2 class="tally-title">Total Votes Counted</h2>
+          </div>
+          <div class="tally-summary-box">
+            <span class="summary-label">Ballots Cast</span>
+            <span class="summary-value" id="totalBallotsCast">0</span>
+          </div>
+        </header>
+
+        <div class="tally-grid">
+          <div class="tally-block">
+            <h3 class="tally-block-title">
+              <span class="block-tag tag-cream">Ballot I</span>
+              President &amp; Secretary
+            </h3>
+            <table class="tally-table">
+              <thead>
+                <tr>
+                  <th class="th-no">No.</th>
+                  <th class="th-name">Candidate</th>
+                  <th class="th-votes">Total Votes</th>
+                </tr>
+              </thead>
+              <tbody id="tallyBody1"></tbody>
+            </table>
+          </div>
+
+          <div class="tally-block">
+            <h3 class="tally-block-title">
+              <span class="block-tag tag-pink">Ballot II</span>
+              Vice President &amp; Joint Secretary
+            </h3>
+            <table class="tally-table">
+              <thead>
+                <tr>
+                  <th class="th-no">No.</th>
+                  <th class="th-name">Candidate</th>
+                  <th class="th-votes">Total Votes</th>
+                </tr>
+              </thead>
+              <tbody id="tallyBody2"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <footer class="tally-footer no-print">
+          <button type="button" class="print-btn" id="printTallyBtn">Print Tally Sheet</button>
+          <button type="button" class="back-btn" id="backToVoteBtn">Return to Ballot Booth</button>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal for Reset -->
+  <div class="modal-backdrop" id="resetModal" hidden aria-hidden="true">
+    <div class="modal-paper" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+      <div class="paper-noise" aria-hidden="true"></div>
+      <h3 class="modal-title" id="resetModalTitle">Reset All Election Votes?</h3>
+      <p class="modal-desc">
+        This will permanently erase all <strong id="resetBallotCount">0</strong> cast ballot(s) and restart voter numbering from <strong>#0001</strong>.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="modal-cancel" id="cancelResetBtn">Cancel</button>
+        <button type="button" class="modal-confirm" id="confirmResetBtn">Yes, Erase All Votes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
