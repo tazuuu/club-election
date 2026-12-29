@@ -77,9 +77,13 @@
       <section class="booth-status no-print" aria-live="polite">
         <div class="status-left">
           <span class="counterfoil-badge">Voter #<strong id="currentVoterNo">0001</strong></span>
-          <span class="instruction-text">Stamp <strong>1 seal</strong> on each ballot paper below (2 votes total).</span>
+          <span class="instruction-text" id="statusInstruction">Verify voter <strong>name &amp; phone number</strong> first to issue ballot papers.</span>
         </div>
         <div class="vote-progress">
+          <div class="progress-chip" id="chipVerified">
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>Verified</span>
+          </div>
           <div class="progress-chip" id="chipCategory1">
             <span class="chip-box" aria-hidden="true"></span>
             <span>Pres. &amp; Sec.</span>
@@ -91,8 +95,69 @@
         </div>
       </section>
 
-      <!-- Two side-by-side vintage ballot papers -->
-      <div class="ballot-desk" id="ballotDesk">
+      <!-- Step 1: Voter Registration & Duplicate Phone Check -->
+      <section class="voter-gate no-print" id="voterGate" aria-labelledby="voterGateTitle">
+        <div class="paper-noise" aria-hidden="true"></div>
+        <div class="voter-gate-inner">
+          <div class="gate-header">
+            <p class="gate-kicker">Electoral Roll Check &bull; Step 1 of 2</p>
+            <h2 class="gate-title" id="voterGateTitle">Voter Verification Register</h2>
+            <p class="gate-note">Enter full name and phone number. Same names are allowed, but each phone number can vote only once.</p>
+          </div>
+
+          <form class="voter-form" id="voterForm" novalidate>
+            <div class="field-group">
+              <label for="voterNameInput" class="field-label">Full Name</label>
+              <input
+                type="text"
+                id="voterNameInput"
+                class="field-input"
+                placeholder="e.g. Rahul Krishnan"
+                autocomplete="off"
+                maxlength="80"
+                required
+              />
+            </div>
+            <div class="field-group">
+              <label for="voterPhoneInput" class="field-label">Phone Number</label>
+              <input
+                type="tel"
+                id="voterPhoneInput"
+                class="field-input"
+                placeholder="e.g. 9876543210"
+                inputmode="tel"
+                autocomplete="off"
+                maxlength="20"
+                required
+              />
+            </div>
+            <button type="submit" class="verify-btn" id="verifyVoterBtn">
+              Verify &amp; Issue Ballots
+            </button>
+          </form>
+
+          <div class="gate-alert" id="gateAlert" hidden role="alert" aria-live="assertive">
+            <span class="alert-stamp" id="gateAlertStamp">BLOCKED</span>
+            <span class="alert-msg" id="gateAlertMsg"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Verified voter slip bar (shown once phone is verified) -->
+      <section class="verified-strip no-print" id="verifiedStrip" hidden aria-live="polite">
+        <div class="verified-info">
+          <span class="verified-badge">VERIFIED</span>
+          <span class="verified-name" id="verifiedVoterName"></span>
+          <span class="verified-sep">&bull;</span>
+          <span class="verified-phone" id="verifiedVoterPhone"></span>
+        </div>
+        <button type="button" class="change-voter-btn" id="changeVoterBtn">
+          Change Voter
+        </button>
+      </section>
+
+      <!-- Two side-by-side vintage ballot papers (locked until voter verified) -->
+      <div class="ballot-desk ballot-locked" id="ballotDesk" aria-hidden="true">
         <!-- Ballot Paper 1: Cream newsprint -->
         <article class="ballot-paper ballot-cream" id="ballotPaper1" aria-labelledby="ballot1Title">
           <div class="paper-noise" aria-hidden="true"></div>
@@ -196,7 +261,7 @@
       </div>
 
       <!-- Ballot Box Drop Action Bar -->
-      <section class="drop-zone no-print" aria-label="Submit ballot">
+      <section class="drop-zone no-print" id="dropZone" hidden aria-label="Submit ballot">
         <div class="ballot-slot-frame" aria-hidden="true">
           <div class="ballot-slot-slit"></div>
         </div>
@@ -273,6 +338,40 @@
           </div>
         </div>
 
+        <!-- Voter List Register directly below vote counts -->
+        <div class="voter-register-block">
+          <div class="register-head">
+            <h3 class="tally-block-title register-title">
+              <span class="block-tag tag-register">Register</span>
+              Persons Who Cast Their Vote
+              <span class="register-count" id="voterListCount">0</span>
+            </h3>
+            <input
+              type="search"
+              id="voterSearchInput"
+              class="register-search no-print"
+              placeholder="Search name or phone..."
+              aria-label="Search voted list by name or phone number"
+            />
+          </div>
+
+          <div class="register-table-wrap">
+            <table class="tally-table register-table">
+              <thead>
+                <tr>
+                  <th class="th-no">Sl.</th>
+                  <th class="th-name">Voter Name</th>
+                  <th class="th-phone">Phone Number</th>
+                  <th class="th-time">Time Cast</th>
+                </tr>
+              </thead>
+              <tbody id="voterListBody"></tbody>
+            </table>
+            <p class="register-empty" id="voterListEmpty">No voters have cast a ballot yet.</p>
+          </div>
+          <p class="register-privacy-note">Secret ballot: candidate choices are not linked to voter names or phone numbers.</p>
+        </div>
+
         <footer class="tally-footer no-print">
           <button type="button" class="print-btn" id="printTallyBtn">Print Tally Sheet</button>
           <button type="button" class="back-btn" id="backToVoteBtn">Return to Ballot Booth</button>
@@ -287,7 +386,7 @@
       <div class="paper-noise" aria-hidden="true"></div>
       <h3 class="modal-title" id="resetModalTitle">Reset All Election Votes?</h3>
       <p class="modal-desc">
-        This will permanently erase all <strong id="resetBallotCount">0</strong> cast ballot(s) and restart voter numbering from <strong>#0001</strong>.
+        This will permanently erase all <strong id="resetBallotCount">0</strong> cast ballot(s), all recorded voter names &amp; phone numbers, and restart numbering from <strong>#0001</strong>.
       </p>
       <div class="modal-actions">
         <button type="button" class="modal-cancel" id="cancelResetBtn">Cancel</button>

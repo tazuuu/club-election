@@ -348,6 +348,239 @@ body {
   content: "✓";
 }
 
+/* ==================== VOTER VERIFICATION REGISTER ==================== */
+.voter-gate {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 20px;
+  padding: 22px 26px 24px;
+  background: linear-gradient(175deg, #f8f2e4 0%, #ede3ce 100%);
+  border: 2.5px solid var(--rule);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.4) inset,
+    0 16px 36px rgba(0, 0, 0, 0.42);
+}
+
+.voter-gate[hidden],
+.verified-strip[hidden],
+.drop-zone[hidden] {
+  display: none !important;
+}
+
+.voter-gate-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.gate-header {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--rule);
+}
+
+.gate-kicker {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stamp-crimson);
+}
+
+.gate-title {
+  margin: 0;
+  font-size: 1.32rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.gate-note {
+  margin: 5px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.voter-form {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.field-input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 2px solid var(--rule);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.field-input:focus {
+  border-color: var(--seal-indigo);
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px rgba(44, 30, 110, 0.18);
+}
+
+.field-input.input-error {
+  border-color: var(--stamp-crimson);
+  background: #fff4f4;
+}
+
+.verify-btn {
+  height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--rule);
+  background: var(--seal-indigo);
+  color: #f8f6ff;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: filter 0.16s ease, transform 0.12s ease;
+}
+
+.verify-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.verify-btn:active {
+  transform: translateY(1px);
+}
+
+.gate-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border: 2px solid var(--stamp-crimson);
+  background: rgba(143, 29, 33, 0.08);
+  color: #5c1215;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  animation: alertShake 0.28s ease;
+}
+
+.gate-alert[hidden] {
+  display: none;
+}
+
+@keyframes alertShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.alert-stamp {
+  font-family: var(--font-stamp);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  padding: 3px 9px;
+  border: 2px solid var(--stamp-crimson);
+  color: var(--stamp-crimson);
+  transform: rotate(-3deg);
+  flex-shrink: 0;
+}
+
+.alert-msg {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Verified Voter Strip above ballots */
+.verified-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  background: #f5f1e6;
+  border: 2px solid #2b4c39;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.verified-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.verified-badge {
+  font-family: var(--font-stamp);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  padding: 3px 9px;
+  border: 2px solid #255c3c;
+  color: #1f5234;
+  background: rgba(37, 92, 60, 0.1);
+}
+
+.verified-name {
+  font-weight: 700;
+}
+
+.verified-phone {
+  color: var(--seal-indigo);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.verified-sep {
+  opacity: 0.45;
+}
+
+.change-voter-btn {
+  padding: 6px 12px;
+  border: 1.5px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.change-voter-btn:hover {
+  background: rgba(30, 25, 21, 0.08);
+}
+
 /* ==================== BALLOT PAPERS ==================== */
 .ballot-desk {
   display: grid;
@@ -355,6 +588,10 @@ body {
   gap: 26px;
   align-items: start;
   perspective: 1400px;
+}
+
+.ballot-desk.ballot-locked {
+  display: none;
 }
 
 .ballot-paper {
@@ -1180,6 +1417,128 @@ body {
   line-height: 1;
 }
 
+/* Verified chip tint */
+.progress-chip.verified-ok {
+  border-color: #6bc28d;
+  background: rgba(37, 92, 60, 0.48);
+  color: #ebfff2;
+}
+
+.progress-chip.verified-ok .chip-box {
+  border-color: #8ee0ae;
+  background: #255c3c;
+}
+
+.progress-chip.verified-ok .chip-box::after {
+  content: "✓";
+}
+
+/* ==================== VOTER REGISTER LIST (BELOW TOTAL VOTES) ==================== */
+.voter-register-block {
+  position: relative;
+  z-index: 2;
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 2px dashed rgba(30, 25, 21, 0.35);
+}
+
+.register-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.register-title {
+  margin: 0;
+}
+
+.tag-register {
+  background: #e5dfd0;
+}
+
+.register-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--paper-cream);
+}
+
+.register-search {
+  min-width: 230px;
+  padding: 7px 11px;
+  border: 1.5px solid var(--rule);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.register-search:focus {
+  border-color: var(--seal-indigo);
+  background: #fffdf8;
+}
+
+.register-table-wrap {
+  overflow-x: auto;
+}
+
+.th-phone,
+.td-phone {
+  width: 190px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.th-time,
+.td-time {
+  width: 160px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.register-table .td-name {
+  font-size: 1rem;
+}
+
+.register-empty {
+  margin: 0;
+  padding: 18px 14px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  border: 1.5px solid var(--rule);
+  border-top: 0;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.register-empty[hidden] {
+  display: none;
+}
+
+.register-privacy-note {
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
 .tally-footer {
   position: relative;
   z-index: 2;
@@ -1303,8 +1662,13 @@ body {
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 920px) {
   .ballot-desk,
-  .tally-grid {
+  .tally-grid,
+  .voter-form {
     grid-template-columns: 1fr;
+  }
+
+  .verify-btn {
+    width: 100%;
   }
 
   .ballot-cream,
