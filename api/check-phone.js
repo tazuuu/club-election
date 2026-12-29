@@ -29,9 +29,10 @@ module.exports = async function handler(req, res) {
     // Privacy: only return boolean status, never expose another voter's name/time
     return sendJson(res, 200, { alreadyVoted: result.rowCount > 0 });
   } catch (err) {
-    console.error("check-phone error:", err.message);
+    console.error("check-phone error:", err.code, err.message);
     return sendJson(res, err.statusCode || 500, {
       error: "Unable to verify phone number right now. Please try again.",
+      code: err.code || "DB_ERROR",
     });
   }
 };

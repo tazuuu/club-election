@@ -19,12 +19,23 @@ function getPool() {
   }
 
   if (!pool) {
-    const isLocal =
-      process.env.DATABASE_URL.includes("localhost") ||
-      process.env.DATABASE_URL.includes("127.0.0.1");
+    const rawUrl = process.env.DATABASE_URL.trim();
+    const isLocal = rawUrl.includes("localhost") || rawUrl.includes("127.0.0.1");
+
+    // Strip sslmode / pgbouncer query params so pg's ssl option below takes effect cleanly
+    // (avoids SELF_SIGNED_CERT_IN_CHAIN errors on Supabase Pooler / Neon)
+    let cleanUrl = rawUrl;
+    try {
+      const parsed = new URL(rawUrl);
+      parsed.searchParams.delete("sslmode");
+      parsed.searchParams.delete("pgbouncer");
+      cleanUrl = parsed.toString();
+    } catch {
+      // Leave rawUrl as-is if URL parsing fails so the real error surfaces
+    }
 
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: cleanUrl,
       ssl: isLocal ? false : { rejectUnauthorized: false },
       max: 5,
       idleTimeoutMillis: 10000,
