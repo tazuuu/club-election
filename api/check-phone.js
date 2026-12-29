@@ -32,7 +32,6 @@ module.exports = async function handler(req, res) {
     console.error("check-phone error:", err.code, err.message);
     return sendJson(res, err.statusCode || 500, {
       error: "Unable to verify phone number right now. Please try again.",
-      code: err.code || "DB_ERROR",
     });
   }
 };

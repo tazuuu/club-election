@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Club Election — Official Ballot Paper</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,9 +31,9 @@
     <header class="top-bar no-print">
       <div class="brand-stamp">
         <span class="brand-seal-dot" aria-hidden="true"></span>
-        <div>
+        <div class="brand-text">
           <h1 class="brand-title">Club General Election</h1>
-          <p class="brand-sub">Official Paper Ballot Booth</p>
+          <p class="brand-sub">Official Paper Ballot</p>
         </div>
       </div>
 
@@ -66,25 +66,19 @@
 
     <!-- VIEW 1: BALLOT BOOTH -->
     <main id="voteView" class="view-section active" aria-label="Voting Booth">
-      <!-- Compact instruction strip (no turnout count exposed to voters) -->
-      <section class="booth-status no-print" aria-live="polite">
-        <div class="status-left">
-          <span class="counterfoil-badge">Secret Ballot</span>
-          <span class="instruction-text" id="statusInstruction">Verify your <strong>name &amp; phone number</strong> first to receive your ballot papers.</span>
+      <!-- Compact letterpress step line (no turnout count exposed to voters) -->
+      <section class="booth-steps no-print" aria-label="Voting steps">
+        <div class="step-item active" id="chipVerified">
+          <span class="step-mark" aria-hidden="true"><span class="step-num">1</span></span>
+          <span>Verify</span>
         </div>
-        <div class="vote-progress">
-          <div class="progress-chip" id="chipVerified">
-            <span class="chip-box" aria-hidden="true"></span>
-            <span>Verified</span>
-          </div>
-          <div class="progress-chip" id="chipCategory1">
-            <span class="chip-box" aria-hidden="true"></span>
-            <span>Pres. &amp; Sec.</span>
-          </div>
-          <div class="progress-chip" id="chipCategory2">
-            <span class="chip-box" aria-hidden="true"></span>
-            <span>V.P. &amp; Jt. Sec.</span>
-          </div>
+        <div class="step-item" id="chipCategory1">
+          <span class="step-mark" aria-hidden="true"><span class="step-num">2</span></span>
+          <span>Ballot I</span>
+        </div>
+        <div class="step-item" id="chipCategory2">
+          <span class="step-mark" aria-hidden="true"><span class="step-num">3</span></span>
+          <span>Ballot II</span>
         </div>
       </section>
 
@@ -93,9 +87,9 @@
         <div class="paper-noise" aria-hidden="true"></div>
         <div class="voter-gate-inner">
           <div class="gate-header">
-            <p class="gate-kicker">Electoral Roll Check &bull; Step 1 of 2</p>
-            <h2 class="gate-title" id="voterGateTitle">Voter Verification Register</h2>
-            <p class="gate-note">Enter your full name and phone number. Same names are allowed, but each phone number can vote only once across all devices.</p>
+            <p class="gate-kicker">Step 1 &bull; Secret Ballot</p>
+            <h2 class="gate-title" id="voterGateTitle">Voter Verification</h2>
+            <p class="gate-note">One vote per phone number. Same names with different numbers are allowed.</p>
           </div>
 
           <form class="voter-form" id="voterForm" novalidate>
@@ -187,7 +181,7 @@
             <div class="ballot-header">
               <p class="ballot-kicker">Form No. 1 &bull; Single Vote</p>
               <h2 class="ballot-title" id="ballot1Title">President &amp; Secretary</h2>
-              <p class="ballot-note">Click the box next to one candidate to press the seal</p>
+              <p class="ballot-note">Tap one box to stamp the seal</p>
             </div>
 
             <div class="ballot-frame">
@@ -236,7 +230,7 @@
             <div class="ballot-header">
               <p class="ballot-kicker">Form No. 2 &bull; Single Vote</p>
               <h2 class="ballot-title" id="ballot2Title">Vice President &amp; Joint Secretary</h2>
-              <p class="ballot-note">Click the box next to one candidate to press the seal</p>
+              <p class="ballot-note">Tap one box to stamp the seal</p>
             </div>
 
             <div class="ballot-frame">

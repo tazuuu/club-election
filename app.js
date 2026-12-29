@@ -506,20 +506,12 @@
       document.getElementById("verifiedVoterPhone").textContent = currentVoter.phone;
     }
 
+    document.getElementById("chipVerified").classList.toggle("active", !isVerified && !voteCompleted);
     document.getElementById("chipVerified").classList.toggle("verified-ok", isVerified || voteCompleted);
+    document.getElementById("chipCategory1").classList.toggle("active", isVerified && !has1);
     document.getElementById("chipCategory1").classList.toggle("stamped", has1 || voteCompleted);
+    document.getElementById("chipCategory2").classList.toggle("active", isVerified && !has2);
     document.getElementById("chipCategory2").classList.toggle("stamped", has2 || voteCompleted);
-
-    const statusInstruction = document.getElementById("statusInstruction");
-    if (voteCompleted) {
-      statusInstruction.innerHTML = "Your <strong>2 votes</strong> have been securely recorded.";
-    } else if (!isVerified) {
-      statusInstruction.innerHTML =
-        "Verify your <strong>name &amp; phone number</strong> first to receive your ballot papers.";
-    } else {
-      statusInstruction.innerHTML =
-        "Stamp <strong>1 seal</strong> on each ballot paper below (2 votes total).";
-    }
 
     const castBtn = document.getElementById("castBallotBtn");
     const clearBtn = document.getElementById("clearCurrentBtn");
